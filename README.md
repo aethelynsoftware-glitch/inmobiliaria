@@ -1,39 +1,29 @@
 # InmoCore
 
-Plataforma web para la gestión inmobiliaria y administración de propiedades.
+InmoCore es una demo inmobiliaria en español, construida con Next.js, React, TypeScript y Tailwind CSS.
 
-## Tecnologías
+- En `/`, el visitante puede filtrar propiedades, guardar favoritas, compararlas, explorar su plano y solicitar una visita.
+- En `/agencia`, el equipo gestiona el inventario, los leads, la agenda y las comisiones, y puede imprimir una ficha comercial.
 
-- Next.js con App Router
-- React y TypeScript
-- Payload CMS
-- Tailwind CSS
-
-## Requisitos
-
-- Node.js según el rango indicado en `package.json`
-- pnpm 9 o posterior
+Al solicitar una visita, esta aparece en la agenda. Al publicar una propiedad, aparece en el catálogo. Las dos vistas guardan los datos en `localStorage` y sincronizan los cambios entre pestañas del mismo origen y perfil de navegador. Cada dispositivo conserva su propia demo. Las fotografías remotas requieren conexión y cuentan con una alternativa local.
 
 ## Desarrollo local
 
-```bash
-pnpm install
+Las versiones de referencia son Node.js 24.22.3 y pnpm 10.34.3, indicadas en `.mise.toml`. Desde la raíz del repositorio ejecuta lo siguiente.
+
+```sh
+pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-La aplicación inicia en `http://localhost:3000` salvo que se configure otro
-`PORT`. La configuración de Payload requiere las variables de entorno
-proporcionadas por el entorno de ejecución conectado. Mantén cualquier secreto
-fuera del repositorio y no lo incluyas en archivos versionados.
+Abre `http://localhost:3000` o `http://localhost:3000/agencia`. Puedes elegir otro puerto con la variable `PORT`.
 
-## Comandos
+## Verificar y servir la versión de producción
 
-```bash
-pnpm build
+```sh
+pnpm run build
+pnpm exec tsc --noEmit
 pnpm start
-pnpm format
-pnpm generate:types
-pnpm generate:importmap
 ```
 
-El panel de administración está disponible en `/admin`.
+El build usa el App Router de `demo-standalone/app/` y genera el portal y el CRM como rutas estáticas. El registro de comprobaciones y el trabajo pendiente están en [TODO_ORCA_MASTER.md](TODO_ORCA_MASTER.md).
