@@ -1,5 +1,6 @@
 'use client'
 
+import { esPublica } from '@/features/catalogo/visibilidad'
 import { useEffect, useLayoutEffect, useState, type FormEvent, type ReactNode } from 'react'
 import type { Automation, Closing, Lead, Property, Visit } from '@/demo/types'
 import { demoId, useDemo } from '@/demo/store'
@@ -134,7 +135,7 @@ export function Agency(data: Data) {
     notify('Esta operación solo está disponible en la demostración local.')
   }
   const copy = async (p: Property) => {
-    if (!['Disponible', 'Reservada'].includes(p.status)) { notify('Esta propiedad no está visible en el portal.'); return }
+    if (!esPublica(p)) { notify('Esta propiedad no está visible en el portal.'); return }
     try { await navigator.clipboard.writeText(`${location.origin}/#ficha=${p.slug}`); notify('Enlace de la ficha copiado.') }
     catch { notify('No se pudo copiar el enlace en este navegador.') }
   }

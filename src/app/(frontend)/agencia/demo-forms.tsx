@@ -1,5 +1,6 @@
 'use client'
 
+import { admiteVisita } from '@/features/catalogo/visibilidad'
 import { useState, type FormEvent } from 'react'
 import type { Lead, Property } from '@/demo/types'
 import { demoId, useDemo } from '@/demo/store'
@@ -46,8 +47,11 @@ export function NewLead({ properties, onClose, onSave }: { properties: Property[
 
 export function NewVisit({ properties, onClose }: { properties: Property[]; onClose: () => void }) {
   const { addVisit } = useDemo()
-  return <Dialog title="Agendar visita" onClose={onClose}><form className="grid gap-4 p-6" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); addVisit({ name: field(f, 'name'), email: field(f, 'email'), propertyId: field(f, 'property'), startsAt: new Date(field(f, 'date')).toISOString(), mode: field(f, 'mode') as 'Presencial' | 'Virtual' }); onClose() }}>
-    <label className={label}>Nombre<input name="name" required className={input}/></label><label className={label}>Correo<input name="email" type="email" required className={input}/></label><label className={label}>Propiedad<select name="property" required className={input}>{properties.filter(p => p.status === 'Disponible').map(p => <option key={p.id} value={p.id}>{p.title}</option>)}</select></label><label className={label}>Fecha y hora<input name="date" type="datetime-local" required className={input}/></label><label className={label}>Modalidad<select name="mode" className={input}><option>Presencial</option><option>Virtual</option></select></label><button className={primary}>Confirmar visita</button>
+  const [error, setError] = useState('')
+  const [propertyId, setPropertyId] = useState(() => properties.find(admiteVisita)?.id || '')
+  const unavailable = propertyId && !properties.some(p => p.id === propertyId && admiteVisita(p))
+  return <Dialog title="Agendar visita" onClose={onClose}><form className="grid gap-4 p-6" onSubmit={async e => { e.preventDefault(); const f = new FormData(e.currentTarget); const result = await addVisit({ name: field(f, 'name'), email: field(f, 'email'), propertyId: field(f, 'property'), startsAt: new Date(field(f, 'date')).toISOString(), mode: field(f, 'mode') as 'Presencial' | 'Virtual' }); if (!result.ok) setError(result.error); else onClose() }}>
+    <label className={label}>Nombre<input name="name" required className={input}/></label><label className={label}>Correo<input name="email" type="email" required className={input}/></label><label className={label}>Propiedad<select name="property" required className={input} value={unavailable ? '' : propertyId} onChange={event => { setPropertyId(event.target.value); setError('') }}><option disabled value="">Elige una propiedad</option>{properties.filter(admiteVisita).map(p => <option key={p.id} value={p.id}>{p.title}</option>)}</select></label><label className={label}>Fecha y hora<input name="date" type="datetime-local" required className={input}/></label><label className={label}>Modalidad<select name="mode" className={input}><option>Presencial</option><option>Virtual</option></select></label>{(unavailable || error) && <p role="alert">{unavailable ? 'La propiedad ya no admite visitas.' : error}</p>}<button className={primary}>Confirmar visita</button>
   </form></Dialog>
 }
 

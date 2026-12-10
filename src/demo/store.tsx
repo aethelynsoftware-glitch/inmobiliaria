@@ -1,6 +1,7 @@
 'use client'
 
-import { createContext, useContext, useEffect, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
+import { admiteVisita, esPublica } from '@/features/catalogo/visibilidad'
 import { demoLifestyles, type Lifestyle } from './lifestyles'
 import type { Automation, Closing, Lead, Media, Property, Visit } from '@/demo/types'
 
@@ -10,7 +11,7 @@ export type DemoData = {
   lifestylesByProperty: Record<string, Lifestyle[]>; favorites: string[]; comparison: string[]; priceAlerts: string[]; activity: DemoActivity[]; notes: Record<string, string[]>
 }
 export type VisitInput = { name: string; email: string; propertyId?: string; startsAt?: string; kind?: Visit['kind']; mode: 'Presencial' | 'Virtual'; message?: string }
-type DemoContextValue = { data: DemoData; setData: Dispatch<SetStateAction<DemoData>>; reset: () => void; addVisit: (input: VisitInput) => void }
+type DemoContextValue = { data: DemoData; ready: boolean; setData: Dispatch<SetStateAction<DemoData>>; reset: () => void; addVisit: (input: VisitInput) => Promise<{ ok: true } | { ok: false; error: string }> }
 
 const key = 'inmocore-demo-v1'
 const context = createContext<DemoContextValue | null>(null)
@@ -53,35 +54,72 @@ export function initialDemo(base = '2026-01-01T12:00:00.000Z'): DemoData {
 }
 
 export function DemoProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<DemoData>(initialDemo)
+  const [data, render] = useState<DemoData>(initialDemo)
   const [ready, setReady] = useState(false)
-  useEffect(() => {
+  const latest = useRef(data)
+
+  function read() {
     try {
       const raw = localStorage.getItem(key)
       if (raw) {
-        const saved: unknown = JSON.parse(raw)
-        if (saved && typeof saved === 'object' && Array.isArray((saved as DemoData).properties) && Array.isArray((saved as DemoData).leads)) setData({ ...initialDemo(new Date().toISOString()), ...saved as DemoData })
-        else setData(initialDemo(new Date().toISOString()))
-      } else setData(initialDemo(new Date().toISOString()))
-    } catch { setData(initialDemo(new Date().toISOString())) }
-    setReady(true)
-  }, [])
-  useEffect(() => { if (ready) { try { localStorage.setItem(key, JSON.stringify(data)) } catch { /* Browser storage may be disabled or full. */ } } }, [data, ready])
+        const saved = JSON.parse(raw)
+        if (Array.isArray(saved?.properties) && Array.isArray(saved?.leads)) {
+          return { ...latest.current, ...saved } as DemoData
+        }
+      }
+    } catch { /* Storage can be unavailable in private browsing. */ }
+    return undefined
+  }
+
+  function publish(next: DemoData) {
+    latest.current = next
+    render(next)
+  }
+
+  // All demo writers share the lock. A storage event only refreshes the view.
+  async function mutate(update: (previous: DemoData) => DemoData) {
+    const commit = () => {
+      const previous = read() ?? latest.current
+      const next = update(previous)
+      if (next !== previous) {
+        try { localStorage.setItem(key, JSON.stringify(next)) } catch { /* Keep the in-memory demo usable. */ }
+      }
+      publish(next)
+    }
+    if (navigator.locks) await navigator.locks.request(key, commit)
+    else commit()
+  }
+
   useEffect(() => {
-    const sync = (event: StorageEvent) => { if (event.key === key && event.newValue) { try { setData({ ...initialDemo(new Date().toISOString()), ...JSON.parse(event.newValue) as DemoData }) } catch { /* Ignore invalid storage. */ } } }
+    let mounted = true
+    void mutate(previous => read() ? previous : initialDemo(new Date().toISOString()))
+      .then(() => { if (mounted) setReady(true) })
+    const sync = (event: StorageEvent) => { if (event.key === key) { const saved = read(); if (saved) publish(saved) } }
     window.addEventListener('storage', sync)
-    return () => window.removeEventListener('storage', sync)
+    return () => { mounted = false; window.removeEventListener('storage', sync) }
   }, [])
+
+  const setData: DemoContextValue['setData'] = update => {
+    void mutate(previous => typeof update === 'function' ? update(previous) : update)
+  }
   const reset = () => setData(initialDemo(new Date().toISOString()))
-  const addVisit = (input: VisitInput) => setData(previous => {
-    const property = previous.properties.find(item => item.id === input.propertyId)
-    const kind = input.kind || 'Visita'
-    if (kind === 'Visita' && !property) return previous
-    const at = new Date().toISOString()
-    const visit: Visit = { id: demoId(), name: input.name, email: input.email, property, kind, mode: input.mode, startsAt: input.startsAt, message: input.message, status: 'Pendiente', createdAt: at, updatedAt: at }
-    const lead: Lead | undefined = property ? { id: demoId(), name: input.name, email: input.email, property, budget: property.price, stage: kind === 'Visita' ? 'Visita agendada' : 'Nuevo lead', temperature: 'Caliente', source: 'Portal Web', agent: property.agentName || 'Equipo InmoCore', createdAt: at, updatedAt: at } : undefined
-    return { ...previous, visits: [visit, ...previous.visits], leads: lead ? [lead, ...previous.leads] : previous.leads, activity: [{ id: demoId(), text: `${input.name}: ${kind.toLowerCase()}${property ? ` · ${property.title}` : ''}`, at }, ...previous.activity] }
-  })
-  return <context.Provider value={{ data, setData, reset, addVisit }}>{children}</context.Provider>
+  const addVisit: DemoContextValue['addVisit'] = async input => {
+    let error = ''
+    await mutate(previous => {
+      const property = previous.properties.find(item => item.id === input.propertyId)
+      const kind = input.kind || 'Visita'
+      if ((kind === 'Visita' && (!property || !admiteVisita(property))) ||
+          (input.propertyId && (!property || !esPublica(property)))) {
+        error = 'La propiedad ya no está disponible para esta solicitud.'
+        return previous
+      }
+      const at = new Date().toISOString()
+      const visit: Visit = { id: demoId(), name: input.name, email: input.email, property, kind, mode: input.mode, startsAt: input.startsAt, message: input.message, status: 'Pendiente', createdAt: at, updatedAt: at }
+      const lead: Lead | undefined = property ? { id: demoId(), name: input.name, email: input.email, property, budget: property.price, stage: kind === 'Visita' ? 'Visita agendada' : 'Nuevo lead', temperature: 'Caliente', source: 'Portal Web', agent: property.agentName || 'Equipo InmoCore', createdAt: at, updatedAt: at } : undefined
+      return { ...previous, visits: [visit, ...previous.visits], leads: lead ? [lead, ...previous.leads] : previous.leads, activity: [{ id: demoId(), text: `${input.name}: ${kind.toLowerCase()}${property ? ` · ${property.title}` : ''}`, at }, ...previous.activity] }
+    })
+    return error ? { ok: false, error } : { ok: true }
+  }
+  return <context.Provider value={{ data, ready, setData, reset, addVisit }}>{children}</context.Provider>
 }
 export function useDemo() { const value = useContext(context); if (!value) throw new Error('useDemo requiere DemoProvider'); return value }
