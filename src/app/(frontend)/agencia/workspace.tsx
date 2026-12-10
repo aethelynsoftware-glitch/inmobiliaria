@@ -18,19 +18,6 @@ const labelForFinance = 'grid max-w-xs gap-1 text-sm font-semibold'
 const total = (c: Closing) => c.value * c.rate / 100
 type Data = { properties: Property[]; leads: Lead[]; visits: Visit[]; closings: Closing[]; automations: Automation[]; demo: boolean; now: string }
 
-function buildDemo(properties: Property[], now: string) {
-  const at = (days: number) => new Date(Date.parse(now) + days * 86400000).toISOString()
-  const createdAt = at(-1), updatedAt = createdAt
-  const leads: Lead[] = properties.length ? ['Sofía Arce', 'Nicolás Méndez', 'Valeria Paredes', 'Diego Salinas', 'Gabriela Rocha', 'Emilia Vargas', 'Lorenzo Rivas'].map((name, i) => {
-    const property = properties[i % properties.length]
-    return { id: `demo-lead-${i}`, name, property, budget: property.price, stage: stages[[0, 0, 1, 2, 3, 4, 3][i]], temperature: i % 3 === 0 ? 'Caliente' : i % 3 === 1 ? 'Tibio' : 'Frío', source: ['Portal Web', 'Instagram Ads', 'Referido', 'WhatsApp'][i % 4], agent: property.agentName || 'Equipo InmoCore', createdAt: at(-i * 3), updatedAt, lastContact: at(-i) }
-  }) : []
-  const visits: Visit[] = leads.slice(1, 4).map((l, i) => ({ id: `demo-visit-${i}`, name: l.name, email: `ejemplo${i + 1}@example.com`, property: l.property, kind: 'Visita', mode: i ? 'Virtual' : 'Presencial', startsAt: at(i + 1), status: i ? 'Pendiente' : 'Confirmada', createdAt, updatedAt }))
-  const closings: Closing[] = properties.length ? [0, -12, -25, -44, -52, -81].map((d, i) => ({ id: `demo-cierre-${i}`, closedAt: at(d), property: properties[i % properties.length], value: [245000, 188000, 275000, 156000, 345000, 112000][i], rate: 3, listingShare: 25, sellingShare: 35, payment: i < 2 ? 'Pendiente' : 'Cobrado', createdAt, updatedAt })) : []
-  const automations: Automation[] = ['Seguimiento de visitas', 'Vencimiento de exclusividad', 'Comisiones pendientes'].map((title, i) => ({ id: `demo-alerta-${i}`, title, description: ['Mostrar próximas visitas en el panel.', 'Mostrar contratos que vencen en los próximos 7 días.', 'Mostrar cobros pendientes en el panel.'][i], enabled: true, createdAt, updatedAt }))
-  return { leads, visits, closings, automations }
-}
-
 function Table({ heads, children }: { heads: string[]; children: ReactNode }) {
   return <div className={`${panel} w-full overflow-x-auto`}><table className="w-full min-w-[700px] text-left text-sm"><thead className="border-b border-slate-200 bg-slate-50 text-slate-600"><tr>{heads.map(h => <th className="px-4 py-3.5 font-semibold" key={h}>{h}</th>)}</tr></thead><tbody className="divide-y divide-slate-100 [&_td]:px-4 [&_td]:py-3">{children}</tbody></table></div>
 }
