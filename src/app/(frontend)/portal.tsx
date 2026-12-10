@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useState, type FormEvent } from 'react'
 import type { Property, Visit } from '@/demo/types'
 import { useDemo } from '@/demo/store'
+import { admiteVisita, esPublica, seleccionPublica, alternarComparacion } from '@/features/catalogo/visibilidad'
 import { FloorPlan } from '@/components/demo/FloorPlan'
 import { lifestyles, type Lifestyle } from '@/demo/lifestyles'
 import { Dialog, Features, Icon, Logo, Picture, ViewSwitch, input, money, panel, photos, primary, secondary } from './ui'
@@ -100,13 +101,15 @@ function Detail({ p, onClose, contact }: { p: Property; onClose: () => void; con
     </div> : tab === 'Planos' ? <FloorPlan area={p.area} /> : <div className="rounded-xl bg-slate-900 p-4 text-white"><div className="relative h-72 overflow-hidden rounded-lg"><div className="absolute inset-0 transition-transform" style={{ transform: `scale(1.5) translateX(${(50 - pan / 3.6) / 4}%)` }}><Picture src={gallery[0]?.url} alt={`Vista panorámica simulada de ${p.title}`} sizes="80vw" /></div><div className="absolute inset-0 bg-black/15" /><span className="absolute bottom-3 left-3 rounded-full bg-black/60 px-3 py-1 text-xs">Vista panorámica simulada · {pan}°</span></div><label className="mt-3 block text-xs">Explora la vista<input aria-label="Girar vista panorámica" type="range" min="0" max="360" value={pan} onChange={e => setPan(Number(e.target.value))} className="mt-2 w-full accent-emerald-400" /></label></div>}
     {lightbox && <div className="fixed inset-0 z-50 grid place-items-center bg-black/95 p-8" role="dialog" aria-label="Fotografía ampliada"><button className="absolute top-5 right-5 rounded-full bg-white/20 px-4 py-2 text-white" onClick={() => setLightbox(false)}>Cerrar ✕</button><div className="relative h-[75vh] w-full max-w-5xl"><Picture src={gallery[selected]?.url} alt={p.title} sizes="95vw" className="!object-contain" /></div>{gallery.length > 1 && <div className="absolute bottom-5 flex gap-3"><button className="rounded-full bg-white/20 px-4 py-2 text-white" onClick={() => select((selected + gallery.length - 1) % gallery.length)}>← Anterior</button><button className="rounded-full bg-white/20 px-4 py-2 text-white" onClick={() => select((selected + 1) % gallery.length)}>Siguiente →</button></div>}</div>}
     <div className="mt-6 grid items-start gap-6 md:grid-cols-[1fr_280px]"><div><p className="text-sm font-bold text-core">{p.operation} · {p.reference}</p><h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight">{p.title}</h2><p className="mt-2 flex items-center gap-2 text-sm text-slate-600"><Icon name="pin" />{p.address || p.zone}, Santa Cruz</p><p className="my-4 text-3xl font-extrabold tabular-nums">{money(p.price)} <span className="text-base text-slate-600">USD</span></p><Features p={p} /><p className="mt-5 leading-relaxed text-slate-700">{p.description || 'Consulta con el asesor para conocer más sobre esta propiedad.'}</p><h3 className="mt-6 font-display text-xl font-extrabold">Amenidades</h3><div className="my-3 flex flex-wrap gap-2">{p.amenities?.length ? p.amenities.map(a => <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-3 py-2 text-sm" key={a}><Icon name="check" size={16} className="text-core" />{a}</span>) : <p className="text-sm text-slate-600">No especificadas.</p>}</div>{p.operation === 'Venta' && p.price >= 1000 && <><div className="mt-6 flex gap-2"><button className={finance === 'crédito' ? primary : secondary} onClick={() => setFinance('crédito')}>Crédito hipotecario</button><button className={finance === 'inversión' ? primary : secondary} onClick={() => setFinance('inversión')}>Rentabilidad</button></div>{finance === 'crédito' ? <Mortgage price={p.price} /> : <Investment price={p.price} />}</>}<h3 className="mt-6 mb-3 font-display text-xl font-extrabold">Ubicación aproximada</h3><MapPanel items={[p]} active={p.slug} highlight={() => {}} open={() => {}} /></div>
-    <aside className={`${panel} p-4 md:sticky md:top-20`}><p className="text-sm font-bold text-core">Tu asesor inmobiliario</p><div className="my-4 flex items-center gap-3"><div className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-full bg-emerald-100 font-bold text-core">{portrait ? <Picture src={portrait.url} alt={portrait.alt} sizes="48px" /> : agent.split(' ').slice(0, 2).map(n => n[0]).join('')}</div><div><p className="font-bold">{agent}</p><p className="flex items-center gap-1 text-sm text-slate-600"><Icon name="star" size={15} className="text-amber-700" /> Asesor de la propiedad</p></div></div>{p.status === 'Disponible' && <button className={`${primary} mb-2 w-full`} onClick={() => contact('Visita', p)}><Icon name="calendar" /> Agendar visita</button>}<Contact p={p} fallback={() => contact('Contacto', p)} /></aside></div>
+    <aside className={`${panel} p-4 md:sticky md:top-20`}><p className="text-sm font-bold text-core">Tu asesor inmobiliario</p><div className="my-4 flex items-center gap-3"><div className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-full bg-emerald-100 font-bold text-core">{portrait ? <Picture src={portrait.url} alt={portrait.alt} sizes="48px" /> : agent.split(' ').slice(0, 2).map(n => n[0]).join('')}</div><div><p className="font-bold">{agent}</p><p className="flex items-center gap-1 text-sm text-slate-600"><Icon name="star" size={15} className="text-amber-700" /> Asesor de la propiedad</p></div></div>{admiteVisita(p) && <button className={`${primary} mb-2 w-full`} onClick={() => contact('Visita', p)}><Icon name="calendar" /> Agendar visita</button>}<Contact p={p} fallback={() => contact('Contacto', p)} /></aside></div>
   </div></Dialog>
 }
 
 function RequestDialog({ kind, property, properties, close }: { kind: Visit['kind']; property?: Property; properties: Property[]; close: () => void }) {
   const { addVisit } = useDemo()
   const [busy, setBusy] = useState(false), [message, setMessage] = useState(''), [done, setDone] = useState(false)
+  const [visitSlug, setVisitSlug] = useState(property?.slug || '')
+  const unavailable = kind === 'Visita' && visitSlug && !properties.some(p => p.slug === visitSlug && admiteVisita(p))
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); setBusy(true); setMessage('')
     const data = new FormData(e.currentTarget)
@@ -115,11 +118,12 @@ function RequestDialog({ kind, property, properties, close }: { kind: Visit['kin
       if (Number.isFinite(date.getTime())) data.set('date', date.toISOString())
     }
     try {
-      const listing = properties.find(p => p.slug === data.get('property')) ?? property
-      if (kind === 'Visita' && !listing) { setMessage('Selecciona una propiedad.'); return }
+      const listing = properties.find(p => p.slug === (kind === 'Visita' ? visitSlug : property?.slug))
+      if (kind === 'Visita' && !listing) { setMessage('Selecciona una propiedad disponible.'); return }
       const startsAt = String(data.get('date') || new Date().toISOString())
       if (kind === 'Visita' && new Date(startsAt).getTime() <= Date.now()) { setMessage('Selecciona una fecha y hora futuras.'); return }
-      addVisit({ name: String(data.get('name')), email: String(data.get('email')), propertyId: listing?.id, kind, startsAt: kind === 'Visita' ? startsAt : undefined, mode: data.get('mode') === 'Virtual' ? 'Virtual' : 'Presencial', message: String(data.get('message') || '') })
+      const result = await addVisit({ name: String(data.get('name')), email: String(data.get('email')), propertyId: listing?.id, kind, startsAt: kind === 'Visita' ? startsAt : undefined, mode: data.get('mode') === 'Virtual' ? 'Virtual' : 'Presencial', message: String(data.get('message') || '') })
+      if (!result.ok) { setMessage(result.error); return }
       setDone(true)
     }
     catch { setMessage('No se pudo guardar la solicitud en esta demostración.') }
@@ -129,17 +133,20 @@ function RequestDialog({ kind, property, properties, close }: { kind: Visit['kin
     {done ? <div className="p-7"><div className="mb-4 grid size-12 place-items-center rounded-full bg-emerald-100 text-core"><Icon name="check" size={24} /></div><h3 className="text-xl font-bold">¡Solicitud registrada!</h3><p className="my-3 text-slate-600">{kind === 'Visita' ? 'Tu pase de demostración está listo. La visita y el contacto aparecen en el CRM de este navegador.' : 'La solicitud está guardada en el CRM de este navegador. No se envía ningún mensaje real.'}</p><button className={primary} onClick={close}>Entendido</button></div> :
     <form className="grid gap-4 p-5 sm:p-7" onSubmit={submit}>
       <p className="text-sm text-slate-600">{property ? property.title : 'Déjanos tus datos y un asesor se pondrá en contacto contigo.'}</p><input type="hidden" name="kind" value={kind} />
-      {kind === 'Visita' ? <><label className="grid gap-1 text-sm font-semibold">Propiedad<select name="property" className={input} defaultValue={property?.slug || ''} required><option value="" disabled>Selecciona una propiedad</option>{properties.filter(p => p.status === 'Disponible').map(p => <option key={p.id} value={p.slug}>{p.title}</option>)}</select></label><div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-sm font-semibold">Fecha<input className={input} type="date" name="day" required min={new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10)} /></label><label className="grid gap-1 text-sm font-semibold">Hora de Bolivia<select className={input} name="time" required><option value="">Elige un horario</option>{['09:00', '10:00', '11:00', '14:00', '15:00', '16:00', '17:00'].map(t => <option key={t}>{t}</option>)}</select></label></div><label className="grid gap-1 text-sm font-semibold">Modalidad<select className={input} name="mode"><option>Presencial</option><option>Virtual</option></select></label></> : <><input type="hidden" name="mode" value="Presencial" /><input type="hidden" name="property" value={property?.slug ?? ''} /></>}
+      {kind === 'Visita' ? <><label className="grid gap-1 text-sm font-semibold">Propiedad<select name="property" className={input} value={unavailable ? '' : visitSlug} onChange={event => { setVisitSlug(event.target.value); setMessage('') }} required><option value="" disabled>Selecciona una propiedad</option>{properties.filter(admiteVisita).map(p => <option key={p.id} value={p.slug}>{p.title}</option>)}</select></label><div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-sm font-semibold">Fecha<input className={input} type="date" name="day" required min={new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10)} /></label><label className="grid gap-1 text-sm font-semibold">Hora de Bolivia<select className={input} name="time" required><option value="">Elige un horario</option>{['09:00', '10:00', '11:00', '14:00', '15:00', '16:00', '17:00'].map(t => <option key={t}>{t}</option>)}</select></label></div><label className="grid gap-1 text-sm font-semibold">Modalidad<select className={input} name="mode"><option>Presencial</option><option>Virtual</option></select></label></> : <><input type="hidden" name="mode" value="Presencial" /><input type="hidden" name="property" value={property?.slug ?? ''} /></>}
       <label className="grid gap-1 text-sm font-semibold">Nombre completo<input className={input} required minLength={2} maxLength={180} name="name" autoComplete="name" /></label><label className="grid gap-1 text-sm font-semibold">Correo electrónico<input className={input} type="email" required maxLength={180} name="email" autoComplete="email" /></label>
       {kind !== 'Visita' && <label className="grid gap-1 text-sm font-semibold">Mensaje<textarea className={`${input} py-2`} name="message" rows={3} maxLength={1000} required /></label>}
-      {message && <p role="alert" className="text-sm font-semibold text-red-800">{message}</p>}<button type="submit" className={primary} disabled={busy}>{busy ? 'Enviando…' : 'Enviar solicitud'}<Icon name="arrow" size={16} /></button>
+      {(unavailable || message) && <p role="alert" className="text-sm font-semibold text-red-800">{unavailable ? 'La propiedad ya no admite visitas. Elige otra propiedad.' : message}</p>}<button type="submit" className={primary} disabled={busy}>{busy ? 'Enviando…' : 'Enviar solicitud'}<Icon name="arrow" size={16} /></button>
     </form>}
   </Dialog>
 }
 
 export function Portal() {
-  const { data, setData } = useDemo()
-  const { properties, favorites: saved, comparison, priceAlerts, lifestylesByProperty } = data
+  const { data, ready, setData } = useDemo()
+  const { priceAlerts, lifestylesByProperty } = data
+  const properties = ready ? data.properties.filter(esPublica) : []
+  const saved = seleccionPublica(properties, data.favorites)
+  const comparison = seleccionPublica(properties, data.comparison)
   const lifestyleFor = (p: Property): Lifestyle[] => [...(lifestylesByProperty[p.id] ?? []), ...(p.amenities?.includes('Seguridad 24/7') ? ['Seguridad 24/7' as const] : [])]
   const [draft, setDraft] = useState<Filters>(blank), [filters, setFilters] = useState<Filters>(blank), [adv, setAdv] = useState(false)
   const [view, setView] = useState('grid'), [active, setActive] = useState(''), [selected, setSelected] = useState(''), [request, setRequest] = useState<{ kind: Visit['kind']; property?: Property }>()
@@ -173,7 +180,11 @@ export function Portal() {
   function toggle(slug: string) {
     setData(d => ({ ...d, favorites: d.favorites.includes(slug) ? d.favorites.filter(s => s !== slug) : [...d.favorites, slug] }))
   }
-  function toggleCompare(slug: string) { setData(d => ({ ...d, comparison: d.comparison.includes(slug) ? d.comparison.filter(s => s !== slug) : d.comparison.length < 3 ? [...d.comparison, slug] : d.comparison })) }
+  function toggleCompare(slug: string) { setData(d => ({ ...d, comparison: alternarComparacion(d.properties, d.comparison, slug) })) }
+  const requestedProperty = properties.find(p => p.id === request?.property?.id)
+  useEffect(() => {
+    if (request?.property && request.kind !== 'Visita' && !requestedProperty) setRequest(undefined)
+  }, [request, requestedProperty])
   const detail = properties.find(p => p.slug === selected)
   const moveToCatalog = () => document.getElementById('propiedades')?.scrollIntoView()
   const apply = (next: Filters) => { setFilters(next); setDraft(next); setOnlySaved(false); moveToCatalog() }
@@ -231,7 +242,7 @@ export function Portal() {
     </main>
     <footer className="border-t border-slate-200 bg-slate-50"><div className="mx-auto flex max-w-[1520px] flex-wrap items-center justify-between gap-4 px-4 py-8 sm:px-9 xl:px-14"><Logo /><p className="text-sm text-slate-600">Santa Cruz de la Sierra, Bolivia · Propiedades y gestión inmobiliaria</p><button className={secondary} onClick={() => contact('Visita')}><Icon name="calendar" /> Agendar visita</button></div></footer>
     {detail && !request && <Detail p={detail} onClose={() => open('')} contact={contact} />}
-    {request && <RequestDialog {...request} properties={properties} close={() => setRequest(undefined)} />}
+    {request && (request.kind === 'Visita' || !request.property || requestedProperty) && <RequestDialog kind={request.kind} property={requestedProperty} properties={properties} close={() => setRequest(undefined)} />}
     {comparison.length > 0 && <div className="fixed inset-x-3 bottom-4 z-30 mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/30 bg-slate-900/95 p-4 text-white shadow-2xl backdrop-blur"><div><strong>Comparador</strong><p className="text-xs text-slate-300">{comparison.length} de 3 propiedades seleccionadas</p></div><div className="flex gap-2"><button className="px-3 text-sm" onClick={() => setData(d => ({ ...d, comparison: [] }))}>Limpiar</button><button className={primary} disabled={comparison.length < 2} onClick={() => setCompareOpen(true)}>Comparar ahora →</button></div></div>}
     {compareOpen && <Compare items={properties.filter(p => comparison.includes(p.slug))} onClose={() => setCompareOpen(false)} />}
     {favoritesOpen && <Dialog title="Tus favoritos" onClose={() => setFavoritesOpen(false)}><div className="space-y-3 p-5"><p className="text-sm text-slate-500">Tu selección se guarda en este navegador.</p>{properties.filter(p => saved.includes(p.slug)).map(p => <div key={p.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 p-3"><div><button className="text-left font-bold hover:text-core" onClick={() => { setFavoritesOpen(false); open(p.slug) }}>{p.title}</button><p className="text-sm text-slate-500">{p.zone} · {money(p.price)}</p></div><button className="text-xs font-bold text-core" onClick={() => setData(d => ({ ...d, priceAlerts: d.priceAlerts.includes(p.slug) ? d.priceAlerts.filter(s => s !== p.slug) : [...d.priceAlerts, p.slug] }))}>{priceAlerts.includes(p.slug) ? '✓ Alerta activa' : 'Activar alerta'}</button></div>)}{!saved.length && <p className="py-8 text-center text-slate-500">Guarda propiedades con el corazón para encontrarlas aquí.</p>}<p className="text-xs text-slate-400">Las alertas son simuladas para esta demostración.</p></div></Dialog>}
