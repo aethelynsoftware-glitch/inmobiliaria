@@ -8,6 +8,10 @@
   --color-ink: #0f172a;
 }
 
+@keyframes demo-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes view-enter { from { opacity: .88; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+@page { size: A4; margin: 15mm; }
+
 @layer base {
   html { scroll-behavior: smooth; }
   body { font-family: var(--font-sans); }
@@ -15,12 +19,15 @@
   :where(a, button, select, input, textarea):focus-visible { outline: 2px solid #059669; outline-offset: 3px; }
   dialog::backdrop { background: #0f172a99; backdrop-filter: blur(3px); }
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
   }
   @media print {
-    body:has(dialog[open]) header, body:has(dialog[open]) footer, body:has(dialog[open]) main { display: none; }
-    dialog[open] { position: static; display: block; width: 100%; max-width: none; max-height: none; box-shadow: none; }
-    dialog[open] button, dialog[open] form { display: none; }
+    body:has(dialog[data-printable][open]) aside, body:has(dialog[data-printable][open]) header, body:has(dialog[data-printable][open]) footer, body:has(dialog[data-printable][open]) main { display: none !important; }
+    body:has(dialog[data-printable][open]) { background: white !important; }
+    dialog[data-printable][open] { position: static !important; display: block !important; width: 100% !important; max-width: none !important; max-height: none !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; overflow: visible !important; box-shadow: none !important; }
+    dialog[data-printable][open]::backdrop { display: none; }
+    dialog[data-printable][open] > div:first-child, dialog[data-printable][open] button { display: none !important; }
+    dialog[data-printable][open] > div:last-child { padding: 0 !important; break-inside: avoid; }
   }
 }
 

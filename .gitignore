@@ -46,9 +46,8 @@ Thumbs.db
 # Design files
 *.fig
 
-# Keep deployment-platform scripts/configuration; ignore only generated state.
-.figma/runtime/
-/.figma/design-context/
+# Local design-platform state
+.figma/
 
 # Local tooling state
 .claude-replay.*

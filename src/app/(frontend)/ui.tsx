@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import type { Media, Property } from '@/payload-types'
+import type { Media, Property } from '@/demo/types'
 
 const icons: Record<string, string> = {
   building: 'M3 21h18M5 21V7l8-4v18m0-12h6v12M8 9v.01M8 13v.01M8 17v.01M16 13v.01M16 17v.01',
@@ -58,15 +58,15 @@ export function ViewSwitch({ agency = false }: { agency?: boolean }) {
 
 export function Picture({ src, alt, sizes, priority, className = '' }: { src?: string | null; alt: string; sizes: string; priority?: boolean; className?: string }) {
   const [failed, setFailed] = useState<string>()
-  return src && failed !== src ? <Image src={src} alt={alt} fill sizes={sizes} preload={priority} onError={() => setFailed(src)} className={`object-cover ${className}`} /> :
-    <span className="absolute inset-0 grid place-items-center bg-slate-100 text-sm font-medium text-slate-600"><span className="flex items-center gap-2"><Icon name="building" /> Sin fotografía</span></span>
+  return src && failed !== src ? <Image src={src} alt={alt} fill sizes={sizes} preload={priority} unoptimized={!src.startsWith('/api/')} onError={() => setFailed(src)} className={`object-cover ${className}`} /> :
+    <span className="absolute inset-0 overflow-hidden bg-gradient-to-br from-stone-100 via-emerald-50 to-slate-200" role="img" aria-label={`Imagen ilustrativa: ${alt}`}><svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" className="size-full" aria-hidden="true"><circle cx="323" cy="48" r="24" fill="#e7d6b4"/><path d="M0 195 Q90 155 176 193 T400 183 V260 H0Z" fill="#c9dbce"/><path d="M73 175 L73 109 L210 51 L325 98 L325 190 L73 190Z" fill="#f7f4eb" stroke="#b9c9bf" strokeWidth="3"/><path d="M57 112 L210 42 L344 97" fill="none" stroke="#738b80" strokeWidth="8" strokeLinecap="round"/><path d="M95 135 H151 V190 H95Z M235 111 H299 V158 H235Z" fill="#a9c8c4"/><path d="M123 135 V190 M267 111 V158 M235 135 H299" stroke="#f7f4eb" strokeWidth="4"/><path d="M182 125 H217 V190 H182Z" fill="#809e91"/><path d="M43 200 H359" stroke="#f7f4eb" strokeWidth="8" strokeLinecap="round"/></svg><span className="absolute right-3 bottom-3 rounded-full bg-white/80 px-2 py-1 text-[10px] font-semibold text-slate-600">Imagen ilustrativa</span></span>
 }
 
 export function photos(property: Property): Media[] {
   return (property.photos ?? []).filter((img): img is Media => typeof img === 'object' && !!img?.url)
 }
 
-export function Dialog({ title, onClose, children, wide = false }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+export function Dialog({ title, onClose, children, wide = false, printable = false }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; printable?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null), titleId = useId()
   useEffect(() => {
     const element = ref.current, previous = document.activeElement
@@ -76,7 +76,7 @@ export function Dialog({ title, onClose, children, wide = false }: { title: stri
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus()
     }
   }, [])
-  return <dialog ref={ref} onCancel={(event) => { event.preventDefault(); onClose() }} aria-labelledby={titleId} className={`fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] overflow-auto rounded-2xl bg-white p-0 text-ink shadow-2xl ${wide ? 'max-w-6xl' : 'max-w-lg'}`}><div className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-slate-100 bg-white px-5 py-2.5 sm:px-7"><h2 id={titleId} className="font-display text-lg font-extrabold">{title}</h2><button aria-label="Cerrar" onClick={onClose} className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-slate-100"><Icon name="close" /></button></div>{children}</dialog>
+  return <dialog ref={ref} data-printable={printable || undefined} onCancel={(event) => { event.preventDefault(); onClose() }} aria-labelledby={titleId} className={`fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] overflow-auto rounded-2xl bg-white p-0 text-ink shadow-2xl ${wide ? 'max-w-6xl' : 'max-w-lg'}`}><div className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-slate-100 bg-white px-5 py-2.5 sm:px-7"><h2 id={titleId} className="font-display text-lg font-extrabold">{title}</h2><button aria-label="Cerrar" onClick={onClose} className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-slate-100"><Icon name="close" /></button></div>{children}</dialog>
 }
 
 export function Features({ p }: { p: Property }) {
